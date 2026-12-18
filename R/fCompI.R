@@ -1,3 +1,57 @@
+#### G0d to G0I with Liu and Jordan, Collares-Pereira and Rabl
+#### decomposition procedure.
+collper <- function(sol, compD)
+{
+    Dates <- indexI(sol)
+    x <- as.Date(Dates)
+    ind.rep <- cumsum(c(1, diff(x) != 0))
+    solI <- as.data.tableI(sol, complete = T)
+    ws <- solI$ws
+    w <- solI$w
+
+    a <- 0.409-0.5016*sin(ws+pi/3)
+    b <- 0.6609+0.4767*sin(ws+pi/3)
+
+    rd <- solI[, Bo0/Bo0d]
+    rg <- rd * (a + b * cos(w))
+
+    # Daily irradiation components
+    G0d <- compD$G0d[ind.rep]
+    B0d <- compD$B0d[ind.rep]
+    D0d <- compD$D0d[ind.rep]
+
+    # Daily profile
+    G0 <- G0d * rg
+    D0 <- D0d * rd
+    
+    # This method may produce diffuse irradiance higher than
+    # global irradiance
+    G0 <- pmax(G0, D0, na.rm = TRUE)
+    B0 <- G0 - D0
+
+    # Negative values are set to NA
+    neg <- (B0 < 0) | (D0 < 0) | (G0 < 0)
+    is.na(G0) <- neg
+    is.na(B0) <- neg
+    is.na(D0) <- neg
+    
+    # Daily profiles are scaled to keep daily irradiation values
+    day <- truncDay(indexI(sol))
+    sample <- sol@sample
+
+    G0dCP <- ave(G0, day, FUN=function(x) P2E(x, sample))
+    B0dCP <- ave(B0, day, FUN=function(x) P2E(x, sample))
+    D0dCP <- ave(D0, day, FUN=function(x) P2E(x, sample))
+    
+    G0 <- G0 * G0d/G0dCP
+    B0 <- B0 * B0d/B0dCP
+    D0 <- D0 * D0d/D0dCP
+    
+    res <- data.table(G0, B0, D0)
+    return(res)
+}
+
+## Compute components of irradiance
 fCompI <- function(sol, compD, G0I,
                    corr = 'none', f,
                    filterG0 = TRUE){
@@ -16,7 +70,8 @@ fCompI <- function(sol, compD, G0I,
     Bo0 <- sol@solI$Bo0
     Dates <- indexI(sol)
     
-    ## If instantaneous values are not provided, compD is used instead.
+    ## If instantaneous values are not provided, components are
+    ## estimated from compD with collper
     if (missing(G0I)) { 
 
         G0I <- collper(sol, compD)

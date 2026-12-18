@@ -28,8 +28,7 @@ Meteod2Meteom(G0d)
 
 \seealso{
   \code{\link{readBDd}},
-  \code{\link{readG0dm}},
-  \code{\link{readSIAR}}
+  \code{\link{readG0dm}}
 }
 
 \examples{
